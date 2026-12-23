@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cửa hàng demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Cửa hàng demo</h1>
+  <p>Bạn cần tư vấn về sản phẩm hoặc đơn hàng? Bấm “Chat hỗ trợ” ở góc dưới.</p>
+</main>
+<section id="widget" class="box" hidden>
+  <div class="head">Hỗ trợ khách hàng</div>
+  <div id="log" class="log"></div>
+  <form id="form" class="row">
+    <input id="text" maxlength="1000" placeholder="Nhập tin nhắn" autocomplete="off">
+    <button>Gửi</button>
+  </form>
+</section>
+<button id="toggle">Chat hỗ trợ</button>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+<script src="chat.js"></script>
+<script>
+  const id = localStorage.getItem('chatId') || crypto.randomUUID();
+  localStorage.setItem('chatId', id);
+  const seen = new Set();
+  const show = m => {
+    if (seen.has(m.messageId)) return;
+    seen.add(m.messageId);
+    bubble(log, m, 'CUSTOMER');
+  };
+
+  const client = connect(async c => {
+    c.subscribe('/topic/chat/' + id, f => show(JSON.parse(f.body)));
+    const res = await fetch(`/api/chat/${id}/history`);
+    (await res.json()).forEach(show);
+  });
+
+  toggle.onclick = () => widget.hidden = !widget.hidden;
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!text.value.trim() || !client.connected) return;
+    client.publish({ destination: '/app/customer.send/' + id,
+                     body: JSON.stringify({ content: text.value }) });
+    text.value = '';
+  };
+</script>
+</body>
+</html>

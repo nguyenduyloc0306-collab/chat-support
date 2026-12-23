@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trang hỗ trợ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h2>Trang hỗ trợ khách hàng</h2>
+  <p><a href="/logout">Đăng xuất</a></p>
+  <div class="admin">
+    <div id="list"></div>
+    <div class="box">
+      <div class="head" id="title">Chọn một cuộc trò chuyện</div>
+      <div id="log" class="log"></div>
+      <form id="form" class="row">
+        <input id="text" maxlength="1000" placeholder="Trả lời khách" autocomplete="off">
+        <button>Gửi</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+<script src="chat.js"></script>
+<script>
+  const chats = new Map(); // conversationId -> Map(messageId -> message)
+  let current = null;
+
+  function add(m) {
+    if (!chats.has(m.conversationId)) chats.set(m.conversationId, new Map());
+    chats.get(m.conversationId).set(m.messageId, m);
+  }
+
+  function render() {
+    list.replaceChildren(...[...chats.keys()].map(id => {
+      const b = document.createElement('button');
+      b.textContent = 'Khách ' + id.slice(0, 8);
+      b.className = id === current ? 'active' : '';
+      b.onclick = () => { current = id; render(); };
+      return b;
+    }));
+    log.replaceChildren();
+    if (!current) return;
+    title.textContent = 'Khách ' + current.slice(0, 8);
+    chats.get(current).forEach(m => bubble(log, m, 'ADMIN'));
+  }
+
+  const client = connect(async c => {
+    c.subscribe('/topic/admin', f => { add(JSON.parse(f.body)); render(); });
+    const res = await fetch('/api/admin/conversations');
+    Object.values(await res.json()).flat().forEach(add);
+    render();
+  });
+
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!current || !text.value.trim() || !client.connected) return;
+    client.publish({ destination: '/app/admin.send/' + current,
+                     body: JSON.stringify({ content: text.value }) });
+    text.value = '';
+  };
+</script>
+</body>
+</html>

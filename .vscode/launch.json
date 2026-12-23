@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-SupportChatApplication<vn.iotstar-support-chat>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "vn.iotstar.chat.SupportChatApplication",
+            "projectName": "vn.iotstar-support-chat",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}
